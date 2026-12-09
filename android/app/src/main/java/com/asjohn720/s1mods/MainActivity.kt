@@ -46,10 +46,13 @@ enum class AppTab(val title: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
 
     private lateinit var scooterManager: ScooterManager
-
+private var greetingHelper: GreetingHelper? = null
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         scooterManager = ScooterManager(applicationContext)
+greetingHelper = GreetingHelper(this, "Ajay")
+greetingHelper?.start()
 
         setContent {
             S1ModsTheme {
