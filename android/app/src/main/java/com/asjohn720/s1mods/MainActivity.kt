@@ -399,3 +399,63 @@ fun SocialButton(label: String, url: String, context: android.content.Context, m
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
+
+class GreetingHelper(private val context: android.content.Context, private val riderName: String = "Ajay") {
+
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private var isReady = false
+    private var lastSpokenTime = 0L
+
+    private val screenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(ctx: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == android.content.Intent.ACTION_SCREEN_ON) {
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    speakGreeting()
+                }, 2000)
+            }
+        }
+    }
+
+    fun start() {
+        tts = android.speech.tts.TextToSpeech(context.applicationContext) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                tts?.language = java.util.Locale.US
+                tts?.setSpeechRate(0.95f)
+                val audioAttr = android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                tts?.setAudioAttributes(audioAttr)
+                isReady = true
+            }
+        }
+
+        val filter = android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(screenReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(screenReceiver, filter)
+        }
+    }
+
+    fun speakGreeting() {
+        if (!isReady) return
+        val now = System.currentTimeMillis()
+        if (now - lastSpokenTime < 10 * 60 * 1000L) return
+        lastSpokenTime = now
+
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val greeting = when (hour) {
+            in 5..11 -> "Good morning, $riderName"
+            in 12..16 -> "Good afternoon, $riderName"
+            else -> "Good evening, $riderName"
+        }
+        tts?.speak(greeting, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ola_welcome")
+    }
+
+    fun stop() {
+        try { context.unregisterReceiver(screenReceiver) } catch (_: Exception) { }
+        tts?.stop()
+        tts?.shutdown()
+    }
+}
